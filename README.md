@@ -17,7 +17,8 @@ input source is not the one you locked, it immediately switches back.
 - Automatically switches back when macOS changes to another input source.
 - Stores your choice in `UserDefaults`.
 - Can register itself as a login item from the menu.
-- Runs as a small menu bar app with no Dock icon.
+- Can hide its menu bar icon while the lock keeps running.
+- Runs without a Dock icon.
 
 ## Why
 
@@ -66,9 +67,20 @@ This builds the app, copies it to `/Applications`, and opens it.
 4. Select the input source you want to keep fixed.
 5. Keep **Lock Selected Input Source** checked.
 6. Optional: choose **Enable Launch at Login**.
+7. Optional: choose **Hide Menu Bar Icon** if you want it to keep working
+   without taking menu bar space.
 
-The app will stay in the menu bar and switch back whenever macOS changes away
-from your selected input source.
+The app will switch back whenever macOS changes away from your selected input
+source.
+
+## Show or Hide the Menu Bar Icon
+
+Input Source Lock does not need its menu bar icon to keep the lock active.
+
+- Choose **Hide Menu Bar Icon** to remove the icon while the app keeps running.
+- Open **Input Source Lock** again from Finder, Spotlight, Launchpad, or
+  `/Applications` to show the menu bar icon again.
+- Choose **Quit** if you want to stop the app completely.
 
 ## Notes
 

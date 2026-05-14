@@ -91,6 +91,7 @@ final class Settings {
     private let defaults = UserDefaults.standard
     private let lockedSourceIDKey = "lockedSourceID"
     private let lockEnabledKey = "lockEnabled"
+    private let menuBarIconVisibleKey = "menuBarIconVisible"
 
     var lockedSourceID: String? {
         get {
@@ -107,6 +108,15 @@ final class Settings {
         }
         set {
             defaults.set(newValue, forKey: lockEnabledKey)
+        }
+    }
+
+    var menuBarIconVisible: Bool {
+        get {
+            defaults.object(forKey: menuBarIconVisibleKey) as? Bool ?? true
+        }
+        set {
+            defaults.set(newValue, forKey: menuBarIconVisibleKey)
         }
     }
 }
@@ -184,7 +194,7 @@ final class InputLockController: NSObject {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private var statusItem: NSStatusItem?
     private let controller = InputLockController()
     private let settings = Settings.shared
 
@@ -195,14 +205,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.rebuildMenu()
         }
 
-        if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "keyboard.badge.eye", accessibilityDescription: "Input Source Lock")
-            button.image?.isTemplate = true
-            button.title = " Input Lock"
-        }
-
-        rebuildMenu()
+        setMenuBarIconVisible(settings.menuBarIconVisible)
         controller.enforce(reason: "startup")
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        setMenuBarIconVisible(true)
+        return false
+    }
+
+    private func setMenuBarIconVisible(_ visible: Bool) {
+        settings.menuBarIconVisible = visible
+
+        if visible {
+            if statusItem == nil {
+                statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            }
+
+            if let button = statusItem?.button {
+                button.image = NSImage(systemSymbolName: "keyboard.badge.eye", accessibilityDescription: "Input Source Lock")
+                button.image?.isTemplate = true
+                button.title = " Input Lock"
+            }
+
+            rebuildMenu()
+        } else {
+            if let statusItem {
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+            statusItem = nil
+        }
     }
 
     private func rebuildMenu() {
@@ -260,6 +292,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launchItem.target = self
         menu.addItem(launchItem)
 
+        let menuBarItem = NSMenuItem(
+            title: "Hide Menu Bar Icon",
+            action: #selector(hideMenuBarIcon(_:)),
+            keyEquivalent: ""
+        )
+        menuBarItem.target = self
+        menu.addItem(menuBarItem)
+
         let refreshItem = NSMenuItem(title: "Refresh", action: #selector(refresh(_:)), keyEquivalent: "r")
         refreshItem.target = self
         menu.addItem(refreshItem)
@@ -270,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quitItem.target = self
         menu.addItem(quitItem)
 
-        statusItem.menu = menu
+        statusItem?.menu = menu
     }
 
     private var loginItemEnabled: Bool {
@@ -313,6 +353,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func refresh(_ sender: NSMenuItem) {
         controller.enforce(reason: "refresh")
         rebuildMenu()
+    }
+
+    @objc private func hideMenuBarIcon(_ sender: NSMenuItem) {
+        setMenuBarIconVisible(false)
     }
 
     @objc private func quit(_ sender: NSMenuItem) {
